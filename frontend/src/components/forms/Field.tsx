@@ -11,7 +11,7 @@ export function Field({
 }: {
   id: string;
   label: string;
-  hint?: string;
+  hint?: string | ReactNode;
   error?: string | undefined;
   optional?: boolean;
   children: ReactNode;

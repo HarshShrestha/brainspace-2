@@ -1,4 +1,4 @@
-import { useId, type TextareaHTMLAttributes } from "react";
+import { useId, type TextareaHTMLAttributes, type ReactNode } from "react";
 import { describedBy, Field } from "./Field";
 
 export function TextAreaField({
@@ -9,7 +9,7 @@ export function TextAreaField({
   ...props
 }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> & {
   label: string;
-  hint?: string;
+  hint?: string | ReactNode;
   error?: string | undefined;
   optional?: boolean;
 }) {
@@ -20,7 +20,7 @@ export function TextAreaField({
         id={id}
         className="input input--textarea"
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, error, hint)}
+        aria-describedby={describedBy(id, error, typeof hint === "string" ? hint : undefined)}
         {...props}
       />
     </Field>

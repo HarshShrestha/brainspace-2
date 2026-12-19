@@ -1,15 +1,14 @@
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { env } from "./config/environment.js";
-import { connectDatabase, disconnectDatabase } from "./db/connection.js";
-import { ensureIndexes } from "./db/indexes.js";
+import { disconnectDatabase } from "./db/connection.js";
+import { ensureDatabase } from "./db/ensure.js";
 import { logger } from "./utils/logger.js";
 
 const SHUTDOWN_GRACE_MS = 10_000;
 
 async function start() {
-  await connectDatabase(env.mongodbUri);
-  await ensureIndexes();
+  await ensureDatabase();
   const server = createApp().listen(env.port, () => {
     logger.info({ port: env.port, env: env.nodeEnv, ai: env.rag.enabled }, "BrainSpace API listening");
   });

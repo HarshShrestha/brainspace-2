@@ -1,6 +1,6 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import express from "express";
+import express, { type RequestHandler } from "express";
 import helmet from "helmet";
 import { createCorsOptions } from "./config/cors.js";
 import { env } from "./config/environment.js";
@@ -11,7 +11,7 @@ import { requestLogger } from "./middleware/requestLogger.middleware.js";
 import { createApiRouter } from "./routes/index.js";
 
 /** Builds a fully configured Express app without opening a port or a database connection. */
-export function createApp() {
+export function createApp(beforeRoutes: RequestHandler[] = []) {
   const app = express();
   app.disable("x-powered-by");
   if (env.trustProxyHops) app.set("trust proxy", env.trustProxyHops);
@@ -24,6 +24,8 @@ export function createApp() {
   // 24,000 pasted characters can be up to ~96 KB of UTF-8; leave headroom for JSON escaping.
   app.use(express.json({ limit: "256kb" }));
   app.use(cookieParser());
+
+  for (const middleware of beforeRoutes) app.use(middleware);
 
   app.use("/api/v1", createApiLimiter(), createApiRouter());
 

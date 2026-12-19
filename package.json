@@ -2,6 +2,7 @@
   "name": "brainspace",
   "version": "2.0.0",
   "private": true,
+  "type": "module",
   "description": "BrainSpace monorepo: run package scripts from the root. Each package keeps its own dependencies.",
   "scripts": {
     "install:all": "npm ci --prefix backend && npm ci --prefix frontend && npm ci --prefix e2e",

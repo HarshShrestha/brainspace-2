@@ -19,13 +19,23 @@ function toApiError(err: unknown): ApiError | null {
     const details = err.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
     return ApiError.badRequest(details.map((d) => d.message).join("; "), details);
   }
-  const e = err as { type?: string; code?: number; name?: string } | null;
+  const e = err as { type?: string; code?: number; name?: string; errors?: Record<string, { path?: string; message?: string }> } | null;
   if (e?.type === "entity.parse.failed")
     return new ApiError(400, ERROR_CODES.invalidJson, "Request body is not valid JSON");
   if (e?.type === "entity.too.large")
     return new ApiError(413, ERROR_CODES.payloadTooLarge, "Request body is too large");
   if (e?.code === 11000) return ApiError.conflict("A record with this value already exists");
   if (e?.name === "CastError") return ApiError.badRequest("Invalid identifier");
+  if (e?.name === "ValidationError" && e.errors) {
+    const details = Object.values(e.errors).map((fieldErr) => ({
+      path: fieldErr.path ?? "field",
+      message: fieldErr.message ?? "Invalid value",
+    }));
+    return ApiError.badRequest(details.map((d) => d.message).join("; "), details);
+  }
+  if (e?.name === "MongoServerSelectionError" || e?.name === "MongoNetworkError" || e?.name?.startsWith("Mongo")) {
+    return new ApiError(503, ERROR_CODES.internal, "Database connection error. Please check your database configuration.");
+  }
   return null;
 }
 

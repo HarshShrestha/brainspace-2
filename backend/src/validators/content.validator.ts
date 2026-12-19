@@ -17,6 +17,8 @@ const link = z
     }
   }, "Enter a valid http(s) link without embedded credentials");
 
+const description = z.string().max(1000).optional();
+
 const tags = z
   .array(z.string().trim().toLowerCase().min(1).max(CONTENT_LIMITS.tagMaxLength))
   .max(CONTENT_LIMITS.maxTags, `Use at most ${CONTENT_LIMITS.maxTags} tags`)
@@ -24,22 +26,67 @@ const tags = z
 
 const folderId = objectId("folder ID").nullable();
 
-export const createContentSchema = {
-  body: z.object({
+/** Custom type when user selects "other" */
+const customType = z.string().trim().min(1).max(30).optional();
+
+/** Source text for immediate indexing */
+const sourceText = z.string().max(24000).optional();
+
+/** Whether to index immediately (create has default, update is optional) */
+const indexNow = z.boolean().default(false);
+const indexNowOptional = z.boolean().optional();
+
+const createBody = z.object({
+  title,
+  link,
+  type: z.enum(CONTENT_TYPES),
+  description: description.default(""),
+  customType,
+  tags: tags.default([]),
+  folderId: folderId.default(null),
+  sourceText,
+  indexNow: indexNow.default(false),
+});
+
+const updateBody = z
+  .object({
     title,
     link,
     type: z.enum(CONTENT_TYPES),
-    tags: tags.default([]),
-    folderId: folderId.default(null),
+    description,
+    customType,
+    tags,
+    folderId,
+    sourceText,
+    indexNow: indexNowOptional,
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, "Provide at least one field to update")
+  .superRefine((data, ctx) => {
+    if (data.type === "other" && (!data.customType || data.customType.trim().length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["customType"],
+        message: "Custom type is required when 'Other' is selected",
+      });
+    }
+  });
+
+export const createContentSchema = {
+  body: createBody.superRefine((data, ctx) => {
+    if (data.type === "other" && (!data.customType || data.customType.trim().length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["customType"],
+        message: "Custom type is required when 'Other' is selected",
+      });
+    }
   }),
 };
 
 export const updateContentSchema = {
   params: idParams("content ID"),
-  body: z
-    .object({ title, link, type: z.enum(CONTENT_TYPES), tags, folderId })
-    .partial()
-    .refine((body) => Object.keys(body).length > 0, "Provide at least one field to update"),
+  body: updateBody,
 };
 
 export const contentIdSchema = { params: idParams("content ID") };

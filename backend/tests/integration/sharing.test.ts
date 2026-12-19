@@ -36,7 +36,7 @@ describe("public share links", () => {
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body.data.owner).toEqual({ username: "alice" });
     expect(res.body.data.items).toHaveLength(1);
-    expect(Object.keys(res.body.data.items[0]).sort()).toEqual(["createdAt", "id", "link", "tags", "title", "type"]);
+    expect(Object.keys(res.body.data.items[0]).sort()).toEqual(["createdAt", "description", "id", "link", "tags", "title", "type"]);
     expect((await alice.get("/api/v1/share-link")).body.data.active).toBe(true);
   });
 

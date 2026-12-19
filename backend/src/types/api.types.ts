@@ -25,6 +25,7 @@ export interface AiIndexDto {
 export interface ContentDto {
   id: string;
   title: string;
+  description: string;
   link: string;
   type: ContentType;
   tags: string[];
@@ -35,7 +36,7 @@ export interface ContentDto {
 }
 
 /** What a share-link viewer sees: no folders, no AI metadata. */
-export type PublicContentDto = Pick<ContentDto, "id" | "title" | "link" | "type" | "tags" | "createdAt">;
+export type PublicContentDto = Pick<ContentDto, "id" | "title" | "description" | "link" | "type" | "tags" | "createdAt">;
 
 export interface SharedSpaceDto {
   owner: { username: string };

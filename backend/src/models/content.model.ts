@@ -19,6 +19,7 @@ const contentSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     title: { type: String, required: true, trim: true, maxlength: CONTENT_LIMITS.titleMaxLength },
+    description: { type: String, maxlength: 1000, default: "" },
     link: { type: String, required: true, maxlength: CONTENT_LIMITS.linkMaxLength },
     type: { type: String, enum: CONTENT_TYPES, required: true },
     tags: [{ type: Schema.Types.ObjectId, ref: "Tag" }],

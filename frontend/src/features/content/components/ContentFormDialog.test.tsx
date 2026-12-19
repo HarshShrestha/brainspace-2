@@ -18,13 +18,15 @@ describe("ContentFormDialog", () => {
     await user.selectOptions(screen.getByLabelText("Type"), "video");
     await user.type(screen.getByLabelText(/Tags/), "Talks, Ideas, talks");
     await user.click(screen.getByRole("button", { name: "Save to space" }));
-    expect(onSubmit).toHaveBeenCalledWith({
-      title: "Great talk",
-      link: "https://video.example/talk",
-      type: "video",
-      tags: ["talks", "ideas"],
-      folderId: "f1",
-    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Great talk",
+        link: "https://video.example/talk",
+        type: "video",
+        tags: ["talks", "ideas"],
+        folderId: "f1",
+      })
+    );
     expect(onClose).toHaveBeenCalled();
   });
 

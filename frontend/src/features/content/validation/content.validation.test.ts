@@ -12,7 +12,7 @@ describe("contentFormSchema", () => {
   const valid = { title: "Notes", link: "https://example.com", type: "article", tags: "a, b", folderId: null };
 
   it("accepts valid input and converts tags", () => {
-    expect(contentFormSchema.parse(valid)).toEqual({ ...valid, tags: ["a", "b"] });
+    expect(contentFormSchema.parse(valid)).toEqual({ ...valid, tags: ["a", "b"], indexNow: false });
   });
 
   it.each(["javascript:alert(1)", "example.com", "ftp://example.com"])("rejects the link %s", (link) => {

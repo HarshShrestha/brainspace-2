@@ -10,6 +10,7 @@ export interface AiIndex {
 export interface ContentItem {
   id: string;
   title: string;
+  description: string;
   link: string;
   type: ContentType;
   tags: string[];
@@ -20,14 +21,18 @@ export interface ContentItem {
 }
 
 /** Read-only view of someone else's item (no folder or AI metadata). */
-export type PublicContentItem = Pick<ContentItem, "id" | "title" | "link" | "type" | "tags" | "createdAt">;
+export type PublicContentItem = Pick<ContentItem, "id" | "title" | "description" | "link" | "type" | "tags" | "createdAt">;
 
 export interface ContentInput {
   title: string;
+  description?: string;
   link: string;
   type: ContentType;
+  customType?: string;
   tags: string[];
   folderId: string | null;
+  sourceText?: string;
+  indexNow?: boolean;
 }
 
 export interface ContentFilters {

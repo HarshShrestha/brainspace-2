@@ -34,6 +34,7 @@ export function renderWithProviders(
 export const contentItem = (overrides = {}) => ({
   id: "c1",
   title: "Design notes",
+  description: "",
   link: "https://www.example.com/notes",
   type: "article" as const,
   tags: ["design"],

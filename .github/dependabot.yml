@@ -18,6 +18,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: react-dom
         update-types: ["version-update:semver-major"]
+      # react-router 8 requires React 19; stay on 7.x with React 18.
+      - dependency-name: react-router
+        update-types: ["version-update:semver-major"]
       # typescript-eslint 8.x does not support TypeScript 6+/7 yet.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]

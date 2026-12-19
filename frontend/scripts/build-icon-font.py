@@ -23,10 +23,10 @@ from fontTools.varLib import instancer
 
 # Keep sorted. Add a name here, re-run the script, and commit both generated files.
 ICONS = [
-    "add", "arrow_back", "article", "auto_awesome", "close", "content_copy", "create_new_folder", "dark_mode",
+    "add", "arrow_back", "article", "auto_awesome", "category", "close", "content_copy", "create_new_folder", "dark_mode",
     "delete", "edit", "error", "explore_off", "folder", "folder_off", "group", "headphones", "help",
-    "home_storage", "image", "light_mode", "link_off", "logout", "menu", "neurology", "refresh", "search",
-    "search_off", "send", "settings", "share", "smart_display",
+    "home_storage", "image", "light_mode", "link_off", "logout", "menu", "neurology", "refresh", "school",
+    "search", "search_off", "send", "settings", "share", "shopping_cart", "smart_display", "sports_esports",
 ]
 
 BASE = "https://raw.githubusercontent.com/google/material-design-icons/master/variablefont/"

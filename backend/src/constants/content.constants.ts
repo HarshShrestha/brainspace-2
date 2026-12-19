@@ -1,4 +1,4 @@
-export const CONTENT_TYPES = ["article", "video", "audio", "image"] as const;
+export const CONTENT_TYPES = ["article", "video", "audio", "image", "education", "shopping", "gaming", "other"] as const;
 export type ContentType = (typeof CONTENT_TYPES)[number];
 
 export const CONTENT_LIMITS = {

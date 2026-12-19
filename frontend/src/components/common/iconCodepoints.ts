@@ -4,6 +4,7 @@ export const ICON_CODEPOINTS = {
   arrow_back: "\u{e5c4}",
   article: "\u{ef42}",
   auto_awesome: "\u{e65f}",
+  category: "\u{e72c}",
   close: "\u{e5cd}",
   content_copy: "\u{e14d}",
   create_new_folder: "\u{e2cc}",
@@ -25,12 +26,15 @@ export const ICON_CODEPOINTS = {
   menu: "\u{e5d2}",
   neurology: "\u{e10e}",
   refresh: "\u{e5d5}",
+  school: "\u{e80c}",
   search: "\u{ef7a}",
   search_off: "\u{ea76}",
   send: "\u{e163}",
   settings: "\u{e8b8}",
   share: "\u{e80d}",
+  shopping_cart: "\u{e8cc}",
   smart_display: "\u{f06a}",
+  sports_esports: "\u{ea28}",
 } as const;
 
 export type IconName = keyof typeof ICON_CODEPOINTS;

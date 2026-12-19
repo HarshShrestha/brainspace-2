@@ -8,6 +8,7 @@ defense in depth; production deployments must also block private ranges at the n
 import codecs
 import http.client
 import ipaddress
+import json
 import re
 import socket
 import ssl
@@ -23,6 +24,11 @@ CODE_TAGS = {"script", "style", "noscript", "template", "svg", "iframe", "canvas
 # Page chrome; dropped only while enough article text remains. <form> is deliberately absent:
 # some frameworks wrap the entire page in a single form.
 CHROME_TAGS = CODE_TAGS | {"nav", "footer", "header", "aside", "select", "button", "textarea"}
+# E-commerce / heavy site chrome tags for aggressive stripping
+ECOMMERCE_CHROME_TAGS = CHROME_TAGS | {
+    "form", "input", "option", "optgroup", "datalist", "menu", "dialog",
+    "banner", "complementary", "contentinfo", "search", "navigation"
+}
 # NAT64 prefixes embed an IPv4 destination in their low 32 bits.
 NAT64 = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64:ff9b:1::/48"))
 REDIRECTS = {301, 302, 303, 307, 308}
@@ -64,17 +70,98 @@ class _TextParser(HTMLParser):
             self.parts.append(data)
 
 
+def extract_structured_data(html: str) -> str:
+    """Extract structured data from JSON-LD and microdata. Returns formatted text or empty string."""
+    parts: list[str] = []
+
+    # JSON-LD extraction
+    json_ld_pattern = re.compile(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.IGNORECASE | re.DOTALL)
+    for match in json_ld_pattern.finditer(html):
+        try:
+            data = json.loads(match.group(1).strip())
+            items = data if isinstance(data, list) else [data]
+            for item in items:
+                if isinstance(item, dict):
+                    # Handle Product, Article, etc.
+                    if item.get("@type") in ("Product", "Article", "BlogPosting", "NewsArticle", "WebPage"):
+                        parts.append(_format_structured_item(item))
+        except (json.JSONDecodeError, AttributeError):
+            continue
+
+    # Microdata extraction (basic: itemprop attributes)
+    microdata_pattern = re.compile(r'itemprop=["\']([^"\']+)["\'][^>]*>([^<]+)<', re.IGNORECASE)
+    microdata_props: dict[str, list[str]] = {}
+    for match in microdata_pattern.finditer(html):
+        prop, value = match.groups()
+        value = value.strip()
+        if value and len(value) > 2:
+            microdata_props.setdefault(prop, []).append(value)
+
+    if microdata_props:
+        for prop, values in microdata_props.items():
+            unique_vals = list(dict.fromkeys(values))[:3]  # dedupe, max 3
+            parts.append(f"{prop}: {'; '.join(unique_vals)}")
+
+    return "\n".join(parts)
+
+
+def _format_structured_item(item: dict) -> str:
+    """Format a structured data item (Product, Article, etc.) as readable text."""
+    lines: list[str] = []
+    type_ = item.get("@type", "Item")
+    lines.append(f"Type: {type_}")
+
+    # Common fields
+    for field in ("name", "headline", "title", "description", "brand", "model", "sku", "category"):
+        val = item.get(field)
+        if val:
+            if isinstance(val, dict) and "name" in val:
+                val = val["name"]
+            lines.append(f"{field.capitalize()}: {val}")
+
+    # Offers (price, availability)
+    offers = item.get("offers")
+    if offers:
+        offer_list = offers if isinstance(offers, list) else [offers]
+        for offer in offer_list:
+            if isinstance(offer, dict):
+                for field in ("price", "priceCurrency", "availability", "seller"):
+                    val = offer.get(field)
+                    if val:
+                        lines.append(f"offer.{field}: {val}")
+
+    # Aggregate rating
+    rating = item.get("aggregateRating")
+    if rating and isinstance(rating, dict):
+        for field in ("ratingValue", "reviewCount", "bestRating", "worstRating"):
+            val = rating.get(field)
+            if val:
+                lines.append(f"rating.{field}: {val}")
+
+    return " | ".join(lines)
+
+
 def html_to_text(html: str) -> str:
-    """Drops page chrome; if that leaves too little text (e.g. an unclosed <header>), keeps all but code."""
+    """Extract structured data first, then drop page chrome; if that leaves too little text, keeps all but code."""
+    # First, try to extract structured data (JSON-LD, microdata)
+    structured = extract_structured_data(html)
+    if len(structured) >= MIN_SOURCE_CHARS:
+        return structured[:MAX_SOURCE_CHARS]
+
+    # Fallback: aggressive chrome stripping for heavy sites, then standard
     text = ""
-    for blocked in (CHROME_TAGS, CODE_TAGS):
+    for blocked in (ECOMMERCE_CHROME_TAGS, CHROME_TAGS, CODE_TAGS):
         parser = _TextParser(blocked)
         parser.feed(html)
         parser.close()
         text = normalize(" ".join(parser.parts))
         if len(text) >= MIN_SOURCE_CHARS:
             break
-    return text
+
+    # Combine structured data with extracted text if both exist
+    if structured and text:
+        return (structured + "\n\n" + text)[:MAX_SOURCE_CHARS]
+    return text[:MAX_SOURCE_CHARS]
 
 
 def charset_of(content_type: str | None) -> str:

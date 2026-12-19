@@ -44,6 +44,7 @@ function getWorker(): RagWorker {
     workerDir: env.rag.workerDir,
     timeoutMs: env.rag.timeoutMs,
     maxConcurrency: env.rag.maxConcurrency,
+    serviceUrl: env.rag.serviceUrl,
     env: {
       ...passThrough("PATH", "PYTHONPATH", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"),
       LANG: "C.UTF-8",

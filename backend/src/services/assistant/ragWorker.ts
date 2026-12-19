@@ -16,6 +16,8 @@ export interface RagWorkerConfig {
   maxConcurrency: number;
   /** Variables passed to the worker. Nothing else from the API's environment is inherited. */
   env: Record<string, string>;
+  /** When set (Vercel service binding), call the RAG service over HTTP instead of spawning a subprocess. */
+  serviceUrl?: string;
 }
 
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
@@ -124,13 +126,55 @@ function runOnce<T>(config: RagWorkerConfig, operation: RagOperation, payload: u
   });
 }
 
+async function runOverHttp<T>(config: RagWorkerConfig, operation: RagOperation, payload: unknown): Promise<T> {
+  const base = config.serviceUrl!.replace(/\/$/, "");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), config.timeoutMs);
+  let response: Response;
+  try {
+    response = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ operation, payload }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new ApiError(504, ERROR_CODES.aiUnavailable, "AI processing took too long. Please try again.");
+    }
+    logger.error({ err }, "Could not reach the RAG service");
+    throw unavailable();
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let result: { ok?: unknown; data?: unknown; status?: unknown; message?: unknown };
+  try {
+    result = (await response.json()) as typeof result;
+  } catch {
+    logger.error({ status: response.status, operation }, "RAG service returned invalid JSON");
+    throw new ApiError(502, ERROR_CODES.aiUnavailable, "The AI service returned an invalid response.");
+  }
+
+  if (result.ok === true) return result.data as T;
+  const status =
+    typeof result.status === "number" && Number.isInteger(result.status) && result.status >= 400 && result.status <= 599
+      ? result.status
+      : response.status >= 400
+        ? response.status
+        : 502;
+  const message = typeof result.message === "string" ? result.message : "AI processing failed.";
+  throw new ApiError(status, codeForStatus(status), message);
+}
+
 export function createRagWorker(config: RagWorkerConfig): RagWorker {
   const semaphore = new Semaphore(config.maxConcurrency);
+  const run = config.serviceUrl ? runOverHttp : runOnce;
   return {
     async run<T>(operation: RagOperation, payload: unknown) {
       await semaphore.acquire();
       try {
-        return await runOnce<T>(config, operation, payload);
+        return await run<T>(config, operation, payload);
       } finally {
         semaphore.release();
       }

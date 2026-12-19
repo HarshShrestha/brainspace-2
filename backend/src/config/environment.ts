@@ -53,11 +53,10 @@ const schema = z
     RAG_WORKER_DIR: z.string().min(1).optional(),
     RAG_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
     RAG_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
+    RAG_SERVICE_URL: z.string().url().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.NODE_ENV === "production") {
-      if (!value.CORS_ORIGINS)
-        ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "is required in production" });
       if (value.BCRYPT_ROUNDS < 10)
         ctx.addIssue({ code: "custom", path: ["BCRYPT_ROUNDS"], message: "must be at least 10 in production" });
     }
@@ -75,6 +74,7 @@ export function loadEnvironment(source: NodeJS.ProcessEnv) {
     throw new Error(`Invalid environment configuration:\n${problems.join("\n")}`);
   }
   const v = result.data;
+  const defaultOrigins = v.NODE_ENV === "production" ? [] : ["http://localhost:5173"];
   return {
     nodeEnv: v.NODE_ENV,
     isProduction: v.NODE_ENV === "production",
@@ -86,7 +86,7 @@ export function loadEnvironment(source: NodeJS.ProcessEnv) {
       sessionTtlDays: v.SESSION_TTL_DAYS,
       bcryptRounds: v.BCRYPT_ROUNDS,
     },
-    corsOrigins: v.CORS_ORIGINS ?? ["http://localhost:5173"],
+    corsOrigins: v.CORS_ORIGINS ?? defaultOrigins,
     trustProxyHops: v.TRUST_PROXY_HOPS,
     rag: {
       enabled: v.RAG_ENABLED,
@@ -97,6 +97,7 @@ export function loadEnvironment(source: NodeJS.ProcessEnv) {
       workerDir: path.resolve(backendRoot, v.RAG_WORKER_DIR ?? "../rag"),
       timeoutMs: v.RAG_TIMEOUT_MS,
       maxConcurrency: v.RAG_MAX_CONCURRENCY,
+      serviceUrl: v.RAG_SERVICE_URL,
     },
   } as const;
 }
